@@ -1,0 +1,1 @@
+-o "C:\Users\aria\Desktop\uni-codes\face_id_ise\scripts\isim_work\tb_min_tracker.exe" --prj "C:\Users\aria\Desktop\uni-codes\face_id_ise\scripts\isim_work\tb_min_tracker.prj" -top "work.tb_min_tracker" 

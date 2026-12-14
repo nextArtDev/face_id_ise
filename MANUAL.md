@@ -46,7 +46,7 @@ all **11 testbenches reached `SIM OK`**, with the regression reporting
 | Resources | 62 registers, 140 LUTs, 26/32 BRAMs (81%), Fmax 109.6 MHz |
 | Latency | about 51,860 clock cycles = **1.04 ms at 50 MHz** |
 | Language | VHDL-93 only (`ieee.std_logic_1164`, `ieee.numeric_std`) |
-| Simulators | GHDL (`--std=93c`) and ISim (`fuse -ieee v93`) |
+| Simulators | GHDL (`--std=93c`) and ISim (`fuse` + the fused exe) |
 | Synthesis | XST 14.7 (0 errors, 0 warnings for the core) |
 | Extra demo | UART receiver/transmitter, LEDs and two 7-segment displays |
 
@@ -865,9 +865,13 @@ ROM. This is much friendlier to the synthesiser than dynamic 2-D indexing.
 **(c) Testbench helpers**: `hex_byte`, `basename`, `parse_dec`, `dec2`,
 `make_name`, `join`. They convert text to numbers and build file names.
 
-A function is **pure** by default. `resolved_path` and `load_labels` are
-declared `impure function` because they do file I/O (the result can depend on
-the file system, not only on the arguments).
+A function can only return a value; file I/O is a side effect, so the testbench
+file helpers are **procedures** instead: `resolve_path` (which candidate path
+exists) and `load_labels` (fills an array). That is also the portable choice —
+ISim only resolves a `..`-relative path when `file_open` runs in a procedure or
+a process body, and it returns `status_error` if one file object is opened
+twice. GHDL accepts either form, so the procedure version is the common
+denominator.
 
 ## 7.12 Packages, types and arrays
 
@@ -978,11 +982,13 @@ file_close(f_image);
 * `text`, `line`, `readline`, `read`, `write`, `writeline`, `endfile`,
   `file_open`, `file_close` are simulation-only. XST would reject them, which
   is why they never appear in `rtl/`.
-* `resolved_path` tries `data/...`, then `../data/...`, then `../../data/...`,
+* `resolve_path` tries `data/...`, then `../data/...`, then `../../data/...`,
   so a testbench runs from the repository root **or** from the `ise/`
   directory. That is a small but important usability trick: ISE's working
   directory is usually `ise/`, while the command-line drivers run from the
-  repository root.
+  repository root. It is a procedure with a separate file object per candidate
+  for the two ISim reasons above — reuse one object and the second `file_open`
+  reports `status_error` instead of probing the path.
 * `expected_labels.csv` is parsed by hand (find the comma, parse the decimal
   digits). This keeps the testbench VHDL-93 and dependency-free.
 
@@ -1932,6 +1938,21 @@ Device settings baked into the project: **Spartan-6, xc6slx9, tqg144, speed
 5. Look at the **Console** (or `Transcript`) for the `report` messages:
    `PASS: ...`, `accuracy = 192/200 = 96%`, and finally `SIM OK`.
 
+The project sets **Simulation Run Time ISim** to `100 ms`. Keep it that high:
+one image costs ~206 µs of simulated time (256 pixel loads + 200 × 256 SAD
+cycles at 4 ns) and the 200-image regression needs ~41 ms. With the ISE
+default of `1000 ns` ISim stops after a single cycle-ish and the testbench never
+reaches its `SIM OK` assertion. (Right-click the testbench › **Properties...**
+› **Simulation Properties** to change it.)
+
+If **Behavioral Check Syntax** fails with `Cannot find <templates_pkg> in
+library <isim_temp>`, the RTL files are missing from the Simulation view: ISE
+then generates a compile list that contains nothing but the testbench, so
+`use work.templates_pkg` cannot resolve. Regenerate the project with
+`scripts/create_ise_project.tcl`, or add the RTL files to the Simulation view
+(`xfile add ../rtl/foo.vhd -view all`, or *Project › Add Copy of Source...* and
+`Add Source...` with the Simulation view selected).
+
 Notes:
 
 * Start with `tb_face_id_top_tb` (one image, quick). The regression simulates
@@ -1941,13 +1962,26 @@ Notes:
   `../../data/...`. ISim's working directory is normally `ise/`, so
   `../data` resolves. If a TB cannot find its files, set the process property
   **Working Directory** to the repository root, or launch ISim from the root.
+  The probe runs inside a *procedure* with one file object per candidate
+  because ISim only resolves a `..`-relative path from a procedure or process
+  body, and returns `status_error` if the same file object is opened twice.
 * The deliberate `SIM OK` failing assert may be reported as an assertion
   failure and make ISim exit non-zero. That is the project convention; the
   PASS/FAIL text is the real result.
 
-If your ISE installation has `fuse.exe` but no `isim.exe` (some minimal
-installs do), use GHDL instead. The recorded environment used for
-`scripts/xst_check.md` had exactly this limitation.
+`fuse.exe` but no `isim.exe` in `bin/nt64` is not a problem: fuse builds a
+self-contained simulation executable (`<tb>.exe`) that is the ISim engine
+itself — the same thing Project Navigator launches as `<tb>_isim_beh.exe`. Run
+it directly, e.g. from `ise/`:
+
+```
+face_id_regression_tb_isim_beh.exe -intstyle ise -tclbatch run.tcl
+```
+
+with `run.tcl` holding `run 100 ms` and `exit`. ISim writes its scratch data to
+`<cwd>/isim/`, so run the exe from the directory where it was built.
+`scripts/run_sim_isim.bat` does exactly this for all 11 testbenches (and was
+verified on the recorded environment, which has no `isim.exe`).
 
 ## 12.4 Synthesize with XST (the part that proves it is real hardware)
 
@@ -2075,7 +2109,7 @@ the `.xst`.
 | `LOC` constraint error about `Pxx` | Replace placeholder pins with real board pins. |
 | Synthesis warns "signal is constantly 0" | Usually a counter/register that can be trimmed. The shipped core has 0 warnings. |
 | ISim cannot open `data/...` | Set the working directory to the repo root, or run from `ise/` (so `../data` works). |
-| `isim.exe` not found | Minimal install. Use `scripts/run_sim_ghdl.bat`. |
+| `isim.exe` not found | Irrelevant: `fuse` builds a self-contained exe that is the simulator. Run it with `-tclbatch`, or use `scripts/run_sim_isim.bat`. |
 | Project opens with missing files | The repo was moved/copied without `rtl/` or `tb/`; the `.xise` uses relative paths (`../rtl`). |
 | Bitstream builds but nothing works on the board | Wrong pins, wrong I/O standard, or wrong clock/baud generics. Check the UCF and `CLK_HZ_G`. |
 | ISE crashes on Windows 11 | Run as administrator, install to a short path, or use a Windows 7/10 VM. ISE 14.7 is from 2013. |
@@ -2222,7 +2256,7 @@ block RAM; nothing became distributed RAM. The two demo warnings are benign
 | `Dataset folder not found` | ORL JPEGs absent | pass `--dataset`, or use the committed `data/` |
 | `ModuleNotFoundError: PIL` / `numpy` | Python deps missing | `pip install pillow numpy` |
 | `LOC constraint "Pxx"` | placeholder pins | put real board pins in the UCF |
-| `isim.exe` not found | minimal ISE install | use GHDL |
+| `isim.exe` not found | harmless: the fused `<tb>.exe` is the simulator | run it directly / `scripts\run_sim_isim.bat` |
 | XST "constantly 0" warning on a counter | over-wide counter range | narrow `integer range` (already fixed here) |
 | Simulation runs "forever" | regression is ~10M cycles | wait; or run the one-image TB |
 | Board shows wrong ID | wrong clock/baud, or pins | check `CLK_HZ_G`/`BAUD_G` and UCF |

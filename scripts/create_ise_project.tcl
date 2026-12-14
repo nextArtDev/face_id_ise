@@ -48,8 +48,17 @@ catch {project set "Auto Implementation Top" false}
 catch {project set "Preferred Language" VHDL}
 catch {project set "Synthesis Tool" "XST (VHDL/Verilog)"}
 catch {project set "Simulator" "ISim (VHDL/Verilog)"}
+# The ISE default is 1000 ns, which is far too short: one image takes ~206 us
+# (256 pixel loads + 200 x 256 SAD cycles at 4 ns) and the 200-image regression
+# needs ~41 ms. ISim stops at the run time even when the testbench is still
+# running, so the tb would never reach its "SIM OK" assertion.
+catch {project set "Simulation Run Time ISim" "100 ms"}
 
-# Synthesizable RTL: implementation view (also visible to simulation).
+# Synthesizable RTL: needed by the Implementation view (synthesis) *and* by the
+# Simulation view. A file registered only in the Implementation view is left out
+# of the simulation and check-syntax compile lists ISE generates, so a testbench
+# ends up compiled on its own and every "use work.templates_pkg" fails with
+# "Cannot find <templates_pkg> in library <isim_temp>" (or <work>).
 set rtl_core {
     templates_pkg.vhd template_rom.vhd abs_diff.vhd sad_accumulator.vhd
     min_tracker.vhd face_id_fsm.vhd face_id_top.vhd
@@ -62,7 +71,7 @@ if {$variant eq "demo"} {
     set rtl_files [concat $rtl_core $rtl_demo]
 }
 foreach f $rtl_files {
-    xfile add [file join .. rtl $f] -view "Implementation"
+    xfile add [file join .. rtl $f] -view "All"
 }
 
 # Constraints.

@@ -23,7 +23,7 @@ ID back while the FPGA shows it on LEDs and two 7-segment displays.
 | Output | `person_id` 1…40 (6 bits) + `best_distance` (16 bits) |
 | Accuracy | **96.00 % (192/200)** on held-out images; exact RTL/Python agreement |
 | Device | Spartan-6 XC6SLX9-2TQG144 (default), 50 MHz constraint |
-| Testbenches | 11 self-checking VHDL-93 TBs, all passing in GHDL |
+| Testbenches | 11 self-checking VHDL-93 TBs, all passing in GHDL and ISim |
 
 ---
 
@@ -180,10 +180,14 @@ to `scripts/ghdl_work/*.log`.
 scripts\run_sim_isim.bat
 ```
 
-It uses `fuse -ieee v93` + `isim -c` with the same source/testbench lists. All
-VHDL is VHDL-93 compatible and textio file paths resolve from either the
-repository root or the ISE `ise/` directory. The recorded ISE installation had
-`fuse.exe` but no `isim.exe`; if yours is the same, use the GHDL driver.
+It uses `fuse` to build one self-contained simulation executable per testbench
+and runs that executable directly with `-tclbatch` — the ISE installs that ship
+no `isim.exe` still simulate fine, because the fused exe *is* the ISim engine
+(it is what Project Navigator launches as `<tb>_isim_beh.exe`). All VHDL is
+VHDL-93 compatible. Everything happens in `scripts/isim_work`, where the
+testbenches' `../../data/...` path candidate resolves to the repository's
+`data/` folder, so textio works both there and from `ise/` (the directory ISE
+itself simulates in). Logs go to `scripts/isim_work/*.log`.
 
 Testbench coverage:
 
@@ -213,9 +217,12 @@ The projects are generated, not hand-edited:
 ```
 
 Usage: `xtclsh scripts/create_ise_project.tcl [root] [device] [package] [speed] [core|demo]`.
-Open the resulting `.xise` in Project Navigator and run *Synthesize – XST*;
-testbenches are in the Simulation view only. For a command-line XST run, see
-the exact `.prj`/`.xst` recipe and recorded results in `scripts/xst_check.md`.
+Open the resulting `.xise` in Project Navigator and run *Synthesize – XST*.
+The RTL is registered in both the Implementation and the Simulation view, the
+testbenches in the Simulation view only (so they are never synthesised);
+`Simulation Run Time ISim` is set to 100 ms because the 1000 ns default is far
+too short even for a single image. For a command-line XST run, see the exact
+`.prj`/`.xst` recipe and recorded results in `scripts/xst_check.md`.
 
 **UCF.** Both `.ucf` files constrain `clk` to 50 MHz (`TS_clk = PERIOD "clk"
 20 ns`) and use `LOC = "Pxx"` **placeholders**. Substitute real board pins

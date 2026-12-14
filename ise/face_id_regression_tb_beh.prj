@@ -1,1 +1,8 @@
+vhdl work "../rtl/templates_pkg.vhd"
+vhdl work "../rtl/template_rom.vhd"
+vhdl work "../rtl/sad_accumulator.vhd"
+vhdl work "../rtl/min_tracker.vhd"
+vhdl work "../rtl/face_id_fsm.vhd"
+vhdl work "../rtl/abs_diff.vhd"
+vhdl work "../rtl/face_id_top.vhd"
 vhdl work "../tb/face_id_regression_tb.vhd"

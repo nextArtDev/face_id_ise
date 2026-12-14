@@ -1,9 +1,6 @@
-set -tmpdir "xst/projnav.tmp"
-set -xsthdpdir "xst"
-run
--ifn face_id_top.prj
--ofn face_id_top
--ofmt NGC
+set -tmpdir "C:/Users/aria/Desktop/uni-codes/face_id_ise/ise/xst/projnav.tmp"
+set -xsthdpdir "C:/Users/aria/Desktop/uni-codes/face_id_ise/ise/xst"
+run -compileonly yes
 -p xc6slx9-2-tqg144
 -top face_id_top
 -opt_mode Speed
@@ -50,3 +47,4 @@ run
 -iob Auto
 -equivalent_register_removal YES
 -slice_utilization_ratio_maxmargin 5
+-ifn face_id_top.prj

@@ -27,7 +27,9 @@ architecture sim of tb_uart_face_id_top is
   constant CLK_PERIOD_C  : time := 20 ns;
   constant BIT_PERIOD_C  : time := (CLK_HZ_G / BAUD_G) * CLK_PERIOD_C;
   constant IMAGE_PIXELS_C : natural := 256;
+  constant PATH_W        : natural := 256;
   type int_array_t is array (0 to IMAGE_PIXELS_C - 1) of integer;
+  subtype path_t is string(1 to PATH_W);
 
   signal clk   : std_logic := '0';
   signal rst   : std_logic := '0';
@@ -73,29 +75,65 @@ architecture sim of tb_uart_face_id_top is
     return value;
   end function parse_dec;
 
-  impure function resolved_path(name : string) return string is
-    file probe : text;
-    variable status : file_open_status;
+  -- ISE/ISim starts in the project's ise/ folder, GHDL in the repository root,
+  -- so accept "name", "../name" and "../../name" -- first one that opens wins.
+  --
+  -- Two ISim quirks shaped this procedure:
+  --   * It must be a procedure, not a function. ISim only resolves a relative
+  --     path containing ".." when file_open runs in a procedure or a process
+  --     body; the same open inside a function always fails, even when the file
+  --     exists.
+  --   * Every candidate gets its own file object. Reusing one object for
+  --     several file_open calls makes ISim return status_error on the second
+  --     attempt instead of actually probing that path.
+  -- GHDL has neither quirk.
+  procedure resolve_path (name : in string;
+                          path : out path_t;
+                          len  : out natural) is
+    file p1 : text;
+    file p2 : text;
+    file p3 : text;
+    variable s1 : file_open_status;
+    variable s2 : file_open_status;
+    variable s3 : file_open_status;
+    variable found : boolean := false;
   begin
-    file_open(status, probe, name, read_mode);
-    if status = open_ok then
-      file_close(probe);
-      return name;
+    assert name'length <= PATH_W
+      report "tb_uart_face_id_top: path too long" severity failure;
+    path := (others => ' ');
+    len  := 0;
+
+    file_open(s1, p1, name, read_mode);
+    if s1 = open_ok then
+      file_close(p1);
+      path(1 to name'length) := name;
+      len  := name'length;
+      found := true;
     end if;
-    file_open(status, probe, "../" & name, read_mode);
-    if status = open_ok then
-      file_close(probe);
-      return "../" & name;
+
+    if not found then
+      file_open(s2, p2, "../" & name, read_mode);
+      if s2 = open_ok then
+        file_close(p2);
+        path(1 to 3 + name'length) := "../" & name;
+        len  := 3 + name'length;
+        found := true;
+      end if;
     end if;
-    file_open(status, probe, "../../" & name, read_mode);
-    if status = open_ok then
-      file_close(probe);
-      return "../../" & name;
+
+    if not found then
+      file_open(s3, p3, "../../" & name, read_mode);
+      if s3 = open_ok then
+        file_close(p3);
+        path(1 to 6 + name'length) := "../../" & name;
+        len  := 6 + name'length;
+        found := true;
+      end if;
     end if;
-    assert false report "tb_uart_face_id_top: cannot open " & name
-      severity failure;
-    return name;
-  end function resolved_path;
+
+    assert found
+      report "tb_uart_face_id_top: cannot open " & name severity failure;
+  end procedure resolve_path;
 
   -- "s01_img06.txt" -> person 1. Independent of data/expected_labels.csv.
   function expected_person_of(name : string) return natural is
@@ -162,10 +200,13 @@ begin
     variable expected : natural := 0;
     variable got0, got1, got2 : std_logic_vector(7 downto 0) := (others => '0');
     variable errors : integer := 0;
+    variable rpath  : path_t;
+    variable rlen   : natural;
 
   begin
     -- Read the image independently of the DUT.
-    file_open(f_image, resolved_path(TEST_IMAGE), read_mode);
+    resolve_path(TEST_IMAGE, rpath, rlen);
+    file_open(f_image, rpath(1 to rlen), read_mode);
     for i in 0 to IMAGE_PIXELS_C - 1 loop
       readline(f_image, ln);
       read(ln, hs);

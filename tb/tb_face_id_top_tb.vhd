@@ -32,7 +32,9 @@ end entity tb_face_id_top_tb;
 architecture sim of tb_face_id_top_tb is
 
   constant CLK_HALF : time := 5 ns;   -- 100 MHz
+  constant PATH_W   : natural := 256;
   type int_array_t is array (0 to IMG_PIXELS - 1) of integer;
+  subtype path_t is string(1 to PATH_W);
 
   signal clk       : std_logic := '0';
   signal rst       : std_logic := '0';
@@ -78,42 +80,85 @@ architecture sim of tb_face_id_top_tb is
     return value;
   end function parse_dec;
 
-  impure function resolved_path(name : string) return string is
-    file probe : text;
-    variable status : file_open_status;
+  -- ISE/ISim starts in the project's ise/ folder, GHDL in the repository root,
+  -- so accept "name", "../name" and "../../name" -- first one that opens wins.
+  --
+  -- Two ISim quirks shaped this procedure:
+  --   * It must be a procedure, not a function. ISim only resolves a relative
+  --     path containing ".." when file_open runs in a procedure or a process
+  --     body; the same open inside a function always fails, even when the file
+  --     exists.
+  --   * Every candidate gets its own file object. Reusing one object for
+  --     several file_open calls makes ISim return status_error on the second
+  --     attempt instead of actually probing that path.
+  -- GHDL has neither quirk.
+  procedure resolve_path (name : in string;
+                          path : out path_t;
+                          len  : out natural) is
+    file p1 : text;
+    file p2 : text;
+    file p3 : text;
+    variable s1 : file_open_status;
+    variable s2 : file_open_status;
+    variable s3 : file_open_status;
+    variable found : boolean := false;
   begin
-    file_open(status, probe, name, read_mode);
-    if status = open_ok then
-      file_close(probe);
-      return name;
-    end if;
-    file_open(status, probe, "../" & name, read_mode);
-    if status = open_ok then
-      file_close(probe);
-      return "../" & name;
-    end if;
-    file_open(status, probe, "../../" & name, read_mode);
-    if status = open_ok then
-      file_close(probe);
-      return "../../" & name;
-    end if;
-    assert false report "tb_face_id_top_tb: cannot open " & name severity failure;
-    return name;
-  end function resolved_path;
+    assert name'length <= PATH_W
+      report "tb_face_id_top_tb: path too long" severity failure;
+    path := (others => ' ');
+    len  := 0;
 
-  impure function expected_person_of(labels_path : string; base : string) return natural is
+    file_open(s1, p1, name, read_mode);
+    if s1 = open_ok then
+      file_close(p1);
+      path(1 to name'length) := name;
+      len  := name'length;
+      found := true;
+    end if;
+
+    if not found then
+      file_open(s2, p2, "../" & name, read_mode);
+      if s2 = open_ok then
+        file_close(p2);
+        path(1 to 3 + name'length) := "../" & name;
+        len  := 3 + name'length;
+        found := true;
+      end if;
+    end if;
+
+    if not found then
+      file_open(s3, p3, "../../" & name, read_mode);
+      if s3 = open_ok then
+        file_close(p3);
+        path(1 to 6 + name'length) := "../../" & name;
+        len  := 6 + name'length;
+        found := true;
+      end if;
+    end if;
+
+    assert found
+      report "tb_face_id_top_tb: cannot open " & name severity failure;
+  end procedure resolve_path;
+
+  procedure expected_person_of (labels_path : in string;
+                                base        : in string;
+                                person      : out natural) is
     file f      : text;
     variable ln : line;
     variable buf : string(1 to 128) := (others => ' ');
     variable target : string(1 to 128) := (others => ' ');
+    variable rpath : path_t;
+    variable rlen  : natural;
   begin
+    person := 0;
     assert base'length <= 128
       report "tb_face_id_top_tb: test image name is too long" severity failure;
     for i in base'range loop
       target(i - base'left + 1) := base(i);
     end loop;
 
-    file_open(f, resolved_path(labels_path), read_mode);
+    resolve_path(labels_path, rpath, rlen);
+    file_open(f, rpath(1 to rlen), read_mode);
     readline(f, ln);                 -- skip the "file,person_id" header
     while not endfile(f) loop
       readline(f, ln);
@@ -127,14 +172,14 @@ architecture sim of tb_face_id_top_tb is
       if buf(1 to base'length) = target(1 to base'length) and
          buf(base'length + 1) = ',' then
         file_close(f);
-        return parse_dec(buf(base'length + 2 to 128));
+        person := parse_dec(buf(base'length + 2 to 128));
+        return;
       end if;
     end loop;
     file_close(f);
     assert false report "tb_face_id_top_tb: label not found for " & base
       severity failure;
-    return 0;
-  end function expected_person_of;
+  end procedure expected_person_of;
 
 begin
 
@@ -167,6 +212,8 @@ begin
     variable tv              : integer := 0;
     variable mapped_person   : natural := 0;
     variable errors          : integer := 0;
+    variable rpath           : path_t;
+    variable rlen            : natural;
 
   begin
     -- 1) Explicit template index -> person ID mapping check.
@@ -183,7 +230,8 @@ begin
            " template->person mappings" severity note;
 
     -- 2) Read the one test image (held-out capture).
-    file_open(f_image, resolved_path(TEST_IMAGE), read_mode);
+    resolve_path(TEST_IMAGE, rpath, rlen);
+    file_open(f_image, rpath(1 to rlen), read_mode);
     for i in 0 to IMG_PIXELS - 1 loop
       readline(f_image, ln);
       read(ln, hs);
@@ -191,10 +239,11 @@ begin
     end loop;
     file_close(f_image);
 
-    expected_person := expected_person_of(LABEL_FILE, basename(TEST_IMAGE));
+    expected_person_of(LABEL_FILE, basename(TEST_IMAGE), expected_person);
 
     -- 3) Independent golden SAD over all templates in templates.mem.
-    file_open(f_tpl, resolved_path(TEMPLATE_FILE), read_mode);
+    resolve_path(TEMPLATE_FILE, rpath, rlen);
+    file_open(f_tpl, rpath(1 to rlen), read_mode);
     for t in 0 to TEMPLATES_N - 1 loop
       distance := 0;
       for p in 0 to IMG_PIXELS - 1 loop

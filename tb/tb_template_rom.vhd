@@ -30,36 +30,74 @@ architecture sim of tb_template_rom is
   constant CLK_HALF : time := 5 ns;   -- 100 MHz
   constant MEM_DEPTH : natural := TEMPLATES_N * IMG_PIXELS;  -- 51,200
   constant MAX_ADDR  : natural := 2 ** ADDR_W - 1;          -- 65,535
+  constant PATH_W    : natural := 256;
+
+  subtype path_t is string(1 to PATH_W);
 
   signal clk    : std_logic := '0';
   signal rst    : std_logic := '0';
   signal addr   : std_logic_vector(ADDR_W - 1 downto 0) := (others => '0');
   signal dout   : std_logic_vector(PIXEL_W - 1 downto 0);
 
-  -- ISE/ISim starts in the project's ise/ folder, GHDL in the repo root.
-  -- Accept either by probing "name", "../name" and "../../name".
-  impure function resolved_path(name : string) return string is
-    file probe : text;
-    variable status : file_open_status;
+  -- ISE/ISim starts in the project's ise/ folder, GHDL in the repository root,
+  -- so accept "name", "../name" and "../../name" -- first one that opens wins.
+  --
+  -- Two ISim quirks shaped this procedure:
+  --   * It must be a procedure, not a function. ISim only resolves a relative
+  --     path containing ".." when file_open runs in a procedure or a process
+  --     body; the same open inside a function always fails, even when the file
+  --     exists.
+  --   * Every candidate gets its own file object. Reusing one object for
+  --     several file_open calls makes ISim return status_error on the second
+  --     attempt instead of actually probing that path.
+  -- GHDL has neither quirk.
+  procedure resolve_path (name : in string;
+                          path : out path_t;
+                          len  : out natural) is
+    file p1 : text;
+    file p2 : text;
+    file p3 : text;
+    variable s1 : file_open_status;
+    variable s2 : file_open_status;
+    variable s3 : file_open_status;
+    variable found : boolean := false;
   begin
-    file_open(status, probe, name, read_mode);
-    if status = open_ok then
-      file_close(probe);
-      return name;
+    assert name'length <= PATH_W
+      report "tb_template_rom: path too long" severity failure;
+    path := (others => ' ');
+    len  := 0;
+
+    file_open(s1, p1, name, read_mode);
+    if s1 = open_ok then
+      file_close(p1);
+      path(1 to name'length) := name;
+      len  := name'length;
+      found := true;
     end if;
-    file_open(status, probe, "../" & name, read_mode);
-    if status = open_ok then
-      file_close(probe);
-      return "../" & name;
+
+    if not found then
+      file_open(s2, p2, "../" & name, read_mode);
+      if s2 = open_ok then
+        file_close(p2);
+        path(1 to 3 + name'length) := "../" & name;
+        len  := 3 + name'length;
+        found := true;
+      end if;
     end if;
-    file_open(status, probe, "../../" & name, read_mode);
-    if status = open_ok then
-      file_close(probe);
-      return "../../" & name;
+
+    if not found then
+      file_open(s3, p3, "../../" & name, read_mode);
+      if s3 = open_ok then
+        file_close(p3);
+        path(1 to 6 + name'length) := "../../" & name;
+        len  := 6 + name'length;
+        found := true;
+      end if;
     end if;
-    assert false report "tb_template_rom: cannot open " & name severity failure;
-    return name;
-  end function resolved_path;
+
+    assert found
+      report "tb_template_rom: cannot open " & name severity failure;
+  end procedure resolve_path;
 
   function hex_byte(s : string) return integer is
     function nibble(c : character) return integer is
@@ -93,6 +131,8 @@ begin
     variable expected : integer := 0;
     variable got       : integer := 0;
     variable errors    : integer := 0;
+    variable rpath     : path_t;
+    variable rlen      : natural;
 
     procedure tick is
     begin
@@ -124,7 +164,8 @@ begin
     end if;
     rst <= '0';
 
-    file_open(f, resolved_path(MEM_FILE), read_mode);
+    resolve_path(MEM_FILE, rpath, rlen);
+    file_open(f, rpath(1 to rlen), read_mode);
     for i in 0 to MEM_DEPTH - 1 loop
       exit when endfile(f);
       readline(f, ln);

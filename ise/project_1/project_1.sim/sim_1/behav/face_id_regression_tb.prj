@@ -1,0 +1,13 @@
+vhdl work "C:/Users/aria/Desktop/uni-codes/face_id_ise/rtl/templates_pkg.vhd"
+vhdl work "C:/Users/aria/Desktop/uni-codes/face_id_ise/rtl/template_rom.vhd"
+vhdl work "C:/Users/aria/Desktop/uni-codes/face_id_ise/rtl/sad_accumulator.vhd"
+vhdl work "C:/Users/aria/Desktop/uni-codes/face_id_ise/rtl/min_tracker.vhd"
+vhdl work "C:/Users/aria/Desktop/uni-codes/face_id_ise/rtl/face_id_fsm.vhd"
+vhdl work "C:/Users/aria/Desktop/uni-codes/face_id_ise/rtl/abs_diff.vhd"
+vhdl work "C:/Users/aria/Desktop/uni-codes/face_id_ise/rtl/face_id_top.vhd"
+vhdl work "C:/Users/aria/Desktop/uni-codes/face_id_ise/tb/tb_face_id_top_tb.vhd"
+vhdl work "C:/Users/aria/Desktop/uni-codes/face_id_ise/tb/tb_abs_diff.vhd"
+vhdl work "C:/Users/aria/Desktop/uni-codes/face_id_ise/tb/tb_sad_accumulator.vhd"
+vhdl work "C:/Users/aria/Desktop/uni-codes/face_id_ise/tb/tb_min_tracker.vhd"
+vhdl work "C:/Users/aria/Desktop/uni-codes/face_id_ise/tb/tb_template_rom.vhd"
+verilog work J:/ISE/iseinstall/14.7/ISE_DS/PlanAhead/data/verilog/src/glbl.v

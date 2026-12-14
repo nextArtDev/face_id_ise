@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.pyc
+
+# GHDL
+*.cf
+*.o
+*.ghw
+
+# Editor
+.vscode/
+.DS_Store
+
+# Simulation output / waveform dumps (generated, huge)
+face_recog_vhdl/sim/waves/
+sim/waves/
+*.vcd
+*.vcd.*
+*.fst
+*.dump
+*.log
+
+# Build artifacts
+*.o
+*.cf
+work-obj*.cf
+*.ghw
+*.gkw
+*.wlf
+transcript
+
+# ISE / ISim and local simulation work directories
+scripts/ghdl_work/
+scripts/isim_work/
+isim.exe
+sim.exe
+*.wdb
+*.xreport

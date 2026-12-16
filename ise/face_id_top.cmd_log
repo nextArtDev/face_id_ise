@@ -7,3 +7,4 @@ map -intstyle ise -p xc6slx9-tqg144-2 -w -logic_opt off -ol high -t 1 -xt 0 -reg
 map -intstyle ise -p xc6slx9-tqg144-2 -w -logic_opt off -ol high -t 1 -xt 0 -register_duplication off -r 4 -global_opt off -mt off -ir off -pr off -lc off -power off -o face_id_top_map.ncd face_id_top.ngd face_id_top.pcf 
 netgen -intstyle ise -ar Structure -tm face_id_top -w -dir netgen/synthesis -ofmt vhdl -sim face_id_top.ngc face_id_top_synthesis.vhd 
 map -intstyle ise -p xc6slx9-tqg144-2 -w -logic_opt off -ol high -t 1 -xt 0 -register_duplication off -r 4 -global_opt off -mt off -ir off -pr off -lc off -power off -o face_id_top_map.ncd face_id_top.ngd face_id_top.pcf 
+map -intstyle ise -p xc6slx9-tqg144-2 -w -logic_opt off -ol high -t 1 -xt 0 -register_duplication off -r 4 -global_opt off -mt off -ir off -pr off -lc off -power off -o face_id_top_map.ncd face_id_top.ngd face_id_top.pcf 

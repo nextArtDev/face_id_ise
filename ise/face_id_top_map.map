@@ -11,7 +11,7 @@ Target Device  : xc6slx9
 Target Package : tqg144
 Target Speed   : -2
 Mapper Version : spartan6 -- $Revision: 1.55 $
-Mapped Date    : Tue Dec 15 00:42:03 2026
+Mapped Date    : Tue Dec 15 13:00:31 2026
 
 Mapping design into LUTs...
 ERROR:MapLib:30 - LOC constraint PXX on clk is invalid: No such site on the

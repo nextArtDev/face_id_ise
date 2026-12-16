@@ -23,7 +23,7 @@ use work.templates_pkg.all;
 
 entity tb_face_id_top_tb is
   generic (
-    TEST_IMAGE    : string := "data/test_images/s01_img06.txt";
+    TEST_IMAGE    : string := "data/test_images/s23_img10.txt";
     LABEL_FILE    : string := "data/expected_labels.csv";
     TEMPLATE_FILE : string := "data/templates.mem"
   );

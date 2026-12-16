@@ -1,1 +1,1 @@
--o "tb_uart_face_id_top.chk.exe" --prj "C:\Users\aria\AppData\Local\Temp\opencode\isimrun\tb_uart_face_id_top.prj" -top "work.tb_uart_face_id_top" 
+-intstyle "ise" -incremental -lib "secureip" -o "C:/Users/aria/Desktop/uni-codes/face_id_ise/ise/tb_face_id_top_tb_isim_beh.exe" -prj "C:/Users/aria/Desktop/uni-codes/face_id_ise/ise/tb_face_id_top_tb_beh.prj" "work.tb_face_id_top_tb" 

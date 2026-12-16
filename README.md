@@ -13,6 +13,10 @@ ID back while the FPGA shows it on LEDs and two 7-segment displays.
 > and Xilinx ISE 14.7 workflows, testbenches, results and likely exam
 > questions. Its editable source is [`MANUAL.md`](MANUAL.md); rebuild the PDF
 > with `python scripts/build_manual_pdf.py`.
+>
+> **Shortest end-to-end explanation:** [`docs/02_workflow.md`](docs/02_workflow.md)
+> follows one image from the dataset file to `person_id` — every RTL block,
+> every function, the exact cycle count, and the ISE/board procedure.
 
 | | Value |
 |---|---|
@@ -88,7 +92,8 @@ vhdl-face-verification/
 │   └── training_images/         200 stored images (distance-0 check)
 ├── docs/
 │   ├── 00_audit.md              Phase-0 audit of the original repository
-│   └── 01_spec.md               identification spec, algorithm, estimates
+│   ├── 01_spec.md               identification spec, algorithm, estimates
+│   └── 02_workflow.md           end-to-end walkthrough: data → RTL → ISim → board
 ├── ise/
 │   ├── face_id.xise/.gise       ISE project for the core (top face_id_top)
 │   ├── face_id.ucf              core clock + placeholder pins

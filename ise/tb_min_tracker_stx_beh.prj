@@ -1,2 +1,0 @@
-vhdl isim_temp "../rtl/min_tracker.vhd"
-vhdl isim_temp "../tb/tb_min_tracker.vhd"

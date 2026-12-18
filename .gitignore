@@ -36,3 +36,17 @@ isim.exe
 sim.exe
 *.wdb
 *.xreport
+
+# Xilinx ISE / ISim generated files (do not commit)
+ise/
+*.ngc
+*.ngd
+*.ngm
+*.edif
+*.vdb
+*.didat
+*.obj
+tmp_save/
+*.exe
+*.dll
+precompiled.exe.sim/

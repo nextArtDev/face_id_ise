@@ -1,2 +1,0 @@
-vhdl isim_temp "../rtl/abs_diff.vhd"
-vhdl isim_temp "../tb/tb_abs_diff.vhd"

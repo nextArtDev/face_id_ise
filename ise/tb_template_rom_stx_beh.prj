@@ -1,3 +1,0 @@
-vhdl isim_temp "../rtl/templates_pkg.vhd"
-vhdl isim_temp "../rtl/template_rom.vhd"
-vhdl isim_temp "../tb/tb_template_rom.vhd"

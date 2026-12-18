@@ -1,1 +1,0 @@
--intstyle "pa" -incremental --nodebug -L "work" -L "secureip" -o "face_id_regression_tb.exe" --prj "C:/Users/aria/Desktop/uni-codes/face_id_ise/ise/project_1/project_1.sim/sim_1/behav/face_id_regression_tb.prj" -top "work.face_id_regression_tb" 

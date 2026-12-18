@@ -1,1 +1,0 @@
--intstyle "ise" -incremental -lib "secureip" -o "C:/Users/aria/Desktop/uni-codes/face_id_ise/ise/tb_face_id_top_tb_isim_beh.exe" -prj "C:/Users/aria/Desktop/uni-codes/face_id_ise/ise/tb_face_id_top_tb_beh.prj" "work.tb_face_id_top_tb" 
